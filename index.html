@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkDrop Hub &mdash; Transient Asset Workspace</title>
+     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom smooth scrollbar behavior for modern dark viewports */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+         body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+        }
+    </style>
+</head>
+<body class="bg-slate-600 text-slate-500 min-h-screen font-sans antialiased selection:bg-indigo-500/30 tracking-normal">
+
+    <div id="authScreen" class="hidden flex min-h-screen items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/20 via-slate-950 to-slate-950">
+        <div class="w-full max-w-md bg-slate-700/40 border border-white-800 p-8 rounded-2xl shadow-2xl backdrop-blur-xl transition-all duration-300">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-white-500/20 text-indigo-400 mb-4 text-2xl shadow-inner">
+                    <i class="fa-solid fa-link-slash animate-pulse"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white bg-clip-text">LinkDrop</h1>
+                <p class="text-xs text-white mt-1.5">A secure, ephemeral workspace for fast-moving resource links</p>
+            </div>
+            
+            <form id="authForm" onsubmit="App.auth.handleSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-white mb-1.5">Email Identity</label>
+                    <input type="email" id="authEmail" required placeholder="operator@domain.com" class="w-full bg-slate-950/80 border border-white-800 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 transition-all font-medium">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-white mb-1.5">Access Token Key</label>
+                    <input type="password" id="authPassword" required placeholder="••••••••" class="w-full bg-slate-950/80 border border-white-800 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 transition-all font-medium">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 pt-3">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl py-3 text-sm transition-all shadow-lg shadow-indigo-600/10 cursor-pointer hover:translate-y-[-1px]">
+                        Sign In
+                    </button>
+                    <button type="button" onclick="App.auth.handleSignUp()" class="w-full bg-slate-900/60 hover:bg-slate-800 border border-white-800 hover:border-slate-700 text-slate-300 font-medium rounded-xl py-3 text-sm transition-all cursor-pointer">
+                        Register Vault
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="appDashboard" class="hidden min-h-screen flex flex-col">
+        
+        <nav class="border-b border-slate-900 bg-slate-950/60 backdrop-blur-md sticky top-0 z-40 px-6 py-4">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white text-base shadow-lg shadow-indigo-500/20">
+                        <i class="fa-solid fa-link"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold tracking-tight text-slate-100">LinkDrop Hub</h2>
+                        <div class="flex items-center space-x-2 mt-0.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="userBadge" class="text-xs text-indigo-300/80 font-medium font-mono tracking-wide">...</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-3 w-full sm:w-auto justify-end">
+                    <button onclick="App.db.exportBackup()" class="flex-1 sm:flex-initial bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-down text-indigo-400"></i> Export Workspace Data
+                    </button>
+                    <button onclick="App.auth.signOut()" class="bg-slate-900/40 hover:bg-rose-950/20 border border-slate-800 hover:border-rose-900 text-rose-400 px-4 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-power-off text-rose-500"></i> Terminate Session
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-8">
+            <section class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-900/20 border border-white-900 rounded-2xl p-4 shadow-inner backdrop-blur-sm">
+    <div class="bg-slate-950/40 border border-slate-900/60 p-3 rounded-xl flex items-center justify-between">
+        <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-300">Storage Footprint</span>
+            <span id="telemetryStorage" class="text-sm font-mono font-bold text-slate-200 mt-0.5 block">0.00 KB</span>
+        </div>
+        <i class="fa-solid fa-database text-indigo-500/40 text-lg"></i>
+    </div>
+    
+    <div class="bg-slate-950/40 border border-slate-900/60 p-3 rounded-xl flex items-center justify-between">
+        <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-300">DOM Patch Speed</span>
+            <span id="telemetryRender" class="text-sm font-mono font-bold text-emerald-400 mt-0.5 block">0 ms</span>
+        </div>
+        <i class="fa-solid fa-gauge-high text-emerald-500/40 text-lg"></i>
+    </div>
+
+    <div class="bg-slate-950/40 border border-slate-900/60 p-3 rounded-xl flex items-center justify-between">
+        <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-300">Crypto Vault Integrity</span>
+            <span id="telemetryCrypto" class="text-xs font-mono font-bold text-amber-500 mt-1 block flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-600 inline-block"></span> Isolated
+            </span>
+        </div>
+        <i class="fa-solid fa-shield-halved text-slate-600 text-lg" id="telemetryCryptoIcon"></i>
+    </div>
+
+    <div class="bg-slate-950/40 border border-slate-900/60 p-3 rounded-xl flex items-center justify-between">
+        <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-white-300">Active Allocations</span>
+            <span id="telemetryCount" class="text-sm font-mono font-bold text-slate-200 mt-0.5 block">0 Elements</span>
+        </div>
+        <i class="fa-solid fa-cubes text-purple-500/40 text-lg"></i>
+    </div>
+</section>
+            
+            <section class="bg-gradient-to-b from-slate-900/60 to-slate-900/20 border border-white-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-md">
+                <div class="flex items-center space-x-2.5 mb-5">
+                    <div class="w-2 h-4 bg-indigo-500 rounded-full"></div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Deploy Link Asset Node</h3>
+                </div>
+                
+                <form id="linkForm" onsubmit="App.workspace.handleDropSubmit(event)" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    <div class="md:col-span-5">
+                        <label class="block text-[11px] font-semibold tracking-wide text-slate-400 mb-1.5 uppercase">Asset Target URL</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"><i class="fa-solid fa-globe"></i></span>
+                            <input type="text" id="urlInput" required placeholder="github.com/repository-path" class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-200 focus:outline-none transition-all font-medium">
+                        </div>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[11px] font-semibold tracking-wide text-slate-400 mb-1.5 uppercase">Category Space</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"><i class="fa-solid fa-tags"></i></span>
+                            <input type="text" id="categoryInput" required list="categories" placeholder="Dev, Design, reference..." class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-200 focus:outline-none transition-all font-medium">
+                            <datalist id="categories"></datalist>
+                        </div>
+                    </div>
+                    <div class="md:col-span-4 flex gap-3">
+                        <div class="flex-1">
+                            <label class="block text-[11px] font-semibold tracking-wide text-slate-400 mb-1.5 uppercase">Context Description</label>
+                            <input type="text" id="noteInput" placeholder="Optional meta logs..." class="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-sm text-slate-300 focus:outline-none transition-all font-medium">
+                        </div>
+                        <button type="submit" class="bg-slate-100 hover:bg-white text-slate-950 font-bold px-6 h-[42px] rounded-xl text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer flex-shrink-0 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plus text-sm"></i> Push
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="space-y-4">
+    <div class="flex justify-between items-center border-b border-slate-300 pb-3">
+        <div class="flex items-center space-x-2">
+            <i class="fa-solid fa-grip text-slate-300 text-xs"></i>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Active Operational Clusters</h3>
+        </div>
+        <div class="text-[11px] text-slate-300 flex items-center gap-1.5 font-medium">
+            <i class="fa-regular fa-clock text-white"></i> Lifetime parameter limit configured to 48 Hours max.
+        </div>
+    </div>
+
+    <!-- Empty State Widget Area -->
+    <div id="emptyState" class="hidden border-2 border-dashed border-white-800 rounded-2xl p-16 text-center max-w-md mx-auto my-8">
+        <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mx-auto mb-4 text-xl shadow-inner">
+            <i class="fa-regular fa-folder-open text-indigo-500/60"></i>
+        </div>
+        <h4 class="text-sm font-semibold text-slate-300">Workspace nodes vacant</h4>
+        <p class="text-xs text-slate-400 mt-1.5 max-w-xs mx-auto leading-relaxed">No tracked ephemeral resource mappings are assigned to live view grids currently.</p>
+    </div>
+
+    <!-- Unified, tightly packed grid layout (3 columns on desktop screens) -->
+    <div id="boardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+</section>
+
+            <section class="pt-6 border-t border-slate-300">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="inline-flex items-center gap-1.5 bg-slate-900/60 px-3 py-1.5 border border-slate-300 rounded-xl">
+                        <i class="fa-solid fa-box-archive text-slate-300 text-xs"></i>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Cold Vault Archive</h3>
+                        <span id="archiveCount" class="bg-indigo-500/10 border border-slate-300 text-slate-300 text-xs font-mono px-2 py-0.5 rounded-lg font-bold">0</span>
+                    </div>
+                </div>
+                <div id="archiveContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </section>
+
+        </main>
+    </div>
+
+  <script>
+const App = (() => {
+    const CONFIG = {
+        STORAGE_KEYS: {
+            LINKS: 'linkdrop_links',
+            SESSION: 'linkdrop_user',
+            VAULT: 'linkdrop_users_vault'
+        },
+        LIFESPAN_MS: 48 * 60 * 60 * 1000, 
+        POLL_INTERVAL: 30000             
+    };
+
+    let state = {
+        user: null,
+        links: [],
+        cryptoKey: null 
+    };
+
+    // =========================================================================
+    // ADVANCED WEB CRYPTO ENGINE
+    // =========================================================================
+    const cryptoEngine = {
+        deriveKey: async (password, saltBytes) => {
+            const encoder = new TextEncoder();
+            const passwordBuffer = encoder.encode(password);
+            
+            const baseKey = await window.crypto.subtle.importKey(
+                "raw", passwordBuffer, { name: "PBKDF2" }, false, ["deriveKey"]
+            );
+            
+            return await window.crypto.subtle.deriveKey(
+                {
+                    name: "PBKDF2",
+                    salt: saltBytes,
+                    iterations: 100000,
+                    hash: "SHA-256"
+                },
+                baseKey,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["encrypt", "decrypt"]
+            );
+        },
+
+        encrypt: async (plainText) => {
+            if (!state.cryptoKey || !plainText) return plainText;
+            const encoder = new TextEncoder();
+            const iv = window.crypto.getRandomValues(new Uint8Array(12)); 
+            
+            const encryptedBuffer = await window.crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: iv },
+                state.cryptoKey,
+                encoder.encode(plainText)
+            );
+            
+            return JSON.stringify({
+                iv: Array.from(iv),
+                data: Array.from(new Uint8Array(encryptedBuffer))
+            });
+        },
+
+        decrypt: async (cipherPackString) => {
+            if (!state.cryptoKey || !cipherPackString) return '';
+            try {
+                // If it's not a JSON string, return it raw as fallback
+                if (!cipherPackString.startsWith('{')) return cipherPackString;
+                
+                const { iv, data } = JSON.parse(cipherPackString);
+                const ivBuffer = new Uint8Array(iv);
+                const dataBuffer = new Uint8Array(data);
+                
+                const decryptedBuffer = await window.crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: ivBuffer },
+                    state.cryptoKey,
+                    dataBuffer
+                );
+                
+                return new TextDecoder().decode(decryptedBuffer);
+            } catch (e) {
+                console.error("Decryption fault:", e);
+                return "⚠️ [Decryption Error]";
+            }
+        }
+    };
+
+    const utils = {
+        getJson: (k, fallback = []) => {
+            try { return JSON.parse(localStorage.getItem(k)) || fallback; } 
+            catch(e) { return fallback; }
+        },
+        setJson: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+        parseDomain: (targetUrl) => {
+            try { return new URL(targetUrl).hostname.replace('www.', ''); } 
+            catch { return 'Asset Resource'; }
+        }
+    };
+
+    // =========================================================================
+    // DATABASE STORAGE INTERFACE (ENCRYPTED READ/WRITE)
+    // =========================================================================
+    const dbEngine = {
+        getLinks: async () => {
+            if (!state.user) return [];
+            const rawDatabase = utils.getJson(CONFIG.STORAGE_KEYS.LINKS);
+            const userEncryptedNodes = rawDatabase.filter(item => item.user_id === state.user.id);
+            
+            const decryptedLinks = [];
+            for (const node of userEncryptedNodes) {
+                decryptedLinks.push({
+                    id: node.id,
+                    user_id: node.user_id,
+                    timestamp: node.timestamp,
+                    expiresAt: node.expiresAt,
+                    url: await cryptoEngine.decrypt(node.url),
+                    title: await cryptoEngine.decrypt(node.title),
+                    category: await cryptoEngine.decrypt(node.category),
+                    note: node.note ? await cryptoEngine.decrypt(node.note) : ''
+                });
+            }
+            return decryptedLinks.sort((a, b) => b.timestamp - a.timestamp);
+        },
+
+        saveLink: async (linkObj) => {
+            const database = utils.getJson(CONFIG.STORAGE_KEYS.LINKS);
+            
+            const secureNode = {
+                id: linkObj.id,
+                user_id: linkObj.user_id,
+                timestamp: linkObj.timestamp,
+                expiresAt: linkObj.expiresAt,
+                url: await cryptoEngine.encrypt(linkObj.url),
+                title: await cryptoEngine.encrypt(linkObj.title),
+                category: await cryptoEngine.encrypt(linkObj.category),
+                note: linkObj.note ? await cryptoEngine.encrypt(linkObj.note) : ''
+            };
+            
+            database.unshift(secureNode);
+            utils.setJson(CONFIG.STORAGE_KEYS.LINKS, database);
+        },
+
+        updateLink: async (id, payloadObj) => {
+            const database = utils.getJson(CONFIG.STORAGE_KEYS.LINKS);
+            const index = database.findIndex(l => l.id === id);
+            if (index !== -1) {
+                if (payloadObj.note !== undefined) {
+                    payloadObj.note = await cryptoEngine.encrypt(payloadObj.note);
+                }
+                database[index] = { ...database[index], ...payloadObj };
+                utils.setJson(CONFIG.STORAGE_KEYS.LINKS, database);
+            }
+        },
+
+        deleteLink: (id) => {
+            const database = utils.getJson(CONFIG.STORAGE_KEYS.LINKS).filter(l => l.id !== id);
+            utils.setJson(CONFIG.STORAGE_KEYS.LINKS, database);
+        },
+
+        exportBackup: () => {
+            if (state.links.length === 0) return alert("Vault contains no active data records.");
+            const cleanStringified = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state.links));
+            const shadowAnchor = document.createElement('a');
+            shadowAnchor.setAttribute("href", cleanStringified);
+            shadowAnchor.setAttribute("download", `linkdrop_vault_${Date.now()}.json`);
+            document.body.appendChild(shadowAnchor);
+            shadowAnchor.click();
+            shadowAnchor.remove();
+        }
+    };
+
+    // =========================================================================
+    // APPLICATION INTERFACE AUTHENTICATION FLOWS
+    // =========================================================================
+    const authController = {
+        initSession: async () => {
+            const activeSession = localStorage.getItem(CONFIG.STORAGE_KEYS.SESSION);
+            if (activeSession) {
+                const passVerification = prompt("Enter your Access Token Key to unlock your encrypted link vault:");
+                if (passVerification) {
+                    const accounts = utils.getJson(CONFIG.STORAGE_KEYS.VAULT);
+                    const match = accounts.find(u => u.email === activeSession && u.password === passVerification);
+                    if (match) {
+                        const saltBytes = new Uint8Array(match.salt);
+                        state.cryptoKey = await cryptoEngine.deriveKey(passVerification, saltBytes);
+                        state.user = { id: activeSession, email: activeSession };
+                    } else {
+                        alert("Invalid Token key. Session terminated.");
+                        authController.signOut();
+                    }
+                } else {
+                    authController.signOut();
+                }
+            }
+            await authController.syncInterfaceViewState();
+        },
+
+        handleSubmit: async (e) => {
+            if(e) e.preventDefault();
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            
+            const accounts = utils.getJson(CONFIG.STORAGE_KEYS.VAULT);
+            const match = accounts.find(u => u.email === email && u.password === password);
+            
+            if (!match) return alert("Authentication Denied: Invalid credentials.");
+            
+            const saltBytes = new Uint8Array(match.salt);
+            state.cryptoKey = await cryptoEngine.deriveKey(password, saltBytes);
+            
+            localStorage.setItem(CONFIG.STORAGE_KEYS.SESSION, email);
+            state.user = { id: email, email };
+            await authController.syncInterfaceViewState();
+        },
+
+        handleSignUp: async () => {
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            if(!email || !password) return alert("Please fill in validation input forms.");
+
+            const accounts = utils.getJson(CONFIG.STORAGE_KEYS.VAULT);
+            if (accounts.some(u => u.email === email)) return alert("Signup Restriction: Account already exists.");
+
+            const saltBytes = window.crypto.getRandomValues(new Uint8Array(16));
+
+            accounts.push({ 
+                email, 
+                password,
+                salt: Array.from(saltBytes)
+            });
+            
+            utils.setJson(CONFIG.STORAGE_KEYS.VAULT, accounts);
+            alert("Secure Cryptographic Account Mapped! You can now sign into your dashboard.");
+        },
+
+        signOut: () => {
+            localStorage.removeItem(CONFIG.STORAGE_KEYS.SESSION);
+            state.user = null;
+            state.links = [];
+            state.cryptoKey = null; 
+            authController.syncInterfaceViewState();
+        },
+
+        syncInterfaceViewState: async () => {
+            const authContainer = document.getElementById('authScreen');
+            const dashboardContainer = document.getElementById('appDashboard');
+            
+            // Safety verification check to guarantee DOM items are present before manipulating
+            if (!authContainer || !dashboardContainer) return;
+
+            if (state.user) {
+                const badge = document.getElementById('userBadge');
+                if(badge) badge.textContent = state.user.email;
+                authContainer.classList.add('hidden');
+                dashboardContainer.classList.remove('hidden');
+                await workspaceController.refreshSync();
+            } else {
+                dashboardContainer.classList.add('hidden');
+                authContainer.classList.remove('hidden');
+                workspaceController.calculateSystemTelemetryMetrics("0.0");
+            }
+        }
+    };
+
+    // =========================================================================
+    // WORKSPACE COMPONENT LOGIC CONTROLLER
+    // =========================================================================
+    const workspaceController = {
+        refreshSync: async () => {
+            state.links = await dbEngine.getLinks();
+            workspaceController.renderDOM();
+        },
+
+        handleDropSubmit: async (e) => {
+            if(e) e.preventDefault();
+            let url = document.getElementById('urlInput').value.trim();
+            const category = document.getElementById('categoryInput').value.trim();
+            const note = document.getElementById('noteInput').value.trim();
+
+            if (!url) return alert("Please provide a valid URL.");
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            
+            const hostTitle = utils.parseDomain(url);
+            const rightNow = Date.now();
+
+            const itemPayload = {
+                id: rightNow.toString(),
+                user_id: state.user.id,
+                url,
+                title: hostTitle,
+                category: category || "General",
+                note,
+                timestamp: rightNow,
+                expiresAt: rightNow + CONFIG.LIFESPAN_MS
+            };
+
+            await dbEngine.saveLink(itemPayload);
+            const form = document.getElementById('linkForm');
+            if(form) form.reset();
+            await workspaceController.refreshSync();
+        },
+
+        purgeRecord: async (id) => {
+            dbEngine.deleteLink(id);
+            await workspaceController.refreshSync();
+        },
+
+        renewLife: async (id) => {
+            const revivedTime = Date.now();
+            await dbEngine.updateLink(id, {
+                timestamp: revivedTime,
+                expiresAt: revivedTime + CONFIG.LIFESPAN_MS
+            });
+            await workspaceController.refreshSync();
+        },
+
+        editNote: async (id) => {
+            const targetItem = state.links.find(l => l.id === id);
+            if (!targetItem) return;
+
+            const revisedInput = prompt("Edit context meta information data logs:", targetItem.note);
+            if (revisedInput !== null) {
+                await dbEngine.updateLink(id, { note: revisedInput.trim() });
+                await workspaceController.refreshSync();
+            }
+        },
+
+        copyClipboard: (buttonNode, url) => {
+            navigator.clipboard.writeText(url).then(() => {
+                const baseContent = buttonNode.innerHTML;
+                buttonNode.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Copied`;
+                setTimeout(() => buttonNode.innerHTML = baseContent, 2000);
+            }).catch(() => alert("Clipboard block execution error."));
+        },
+
+        shareLink: (buttonNode, title, url) => {
+            if (navigator.share) {
+                navigator.share({ title, text: `Resource: ${title}`, url }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(url).then(() => {
+                    const baseContent = buttonNode.innerHTML;
+                    buttonNode.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Copied`;
+                    setTimeout(() => buttonNode.innerHTML = baseContent, 2000);
+                });
+            }
+        },
+
+        triggerFocusSession: (categoryGroupKey) => {
+            const currentTimeline = Date.now();
+            const targetedCluster = state.links.filter(l => l.category === categoryGroupKey && currentTimeline < parseInt(l.expiresAt));
+            if (targetedCluster.length === 0) return;
+            
+            alert(`Launching ${targetedCluster.length} encrypted workspace links.`);
+            targetedCluster.forEach(link => window.open(link.url, '_blank', 'noopener,noreferrer'));
+        },
+
+        renderDOM: () => {
+            const activeContainer = document.getElementById('boardsContainer');
+            const archivedContainer = document.getElementById('archiveContainer');
+            const datalistContainer = document.getElementById('categories');
+            const emptyStateWidget = document.getElementById('emptyState');
+            const archiveCounterBadge = document.getElementById('archiveCount');
+
+            if(!activeContainer || !archivedContainer) return;
+
+            const renderStartTime = performance.now();
+            activeContainer.innerHTML = '';
+            archivedContainer.innerHTML = '';
+            if(datalistContainer) datalistContainer.innerHTML = '';
+
+            const currentEpoch = Date.now();
+            const liveNodes = state.links.filter(l => currentEpoch < parseInt(l.expiresAt));
+            const deadNodes = state.links.filter(l => currentEpoch >= parseInt(l.expiresAt));
+
+            if(archiveCounterBadge) archiveCounterBadge.textContent = deadNodes.length;
+            if(emptyStateWidget) {
+                liveNodes.length === 0 ? emptyStateWidget.classList.remove('hidden') : emptyStateWidget.classList.add('hidden');
+            }
+
+            const uniqueCategories = [...new Set(state.links.map(l => l.category))];
+            if(datalistContainer) {
+                uniqueCategories.forEach(cat => {
+                    const opt = document.createElement('option');
+                    opt.value = cat;
+                    datalistContainer.appendChild(opt);
+                });
+            }
+
+            liveNodes.forEach(linkItem => {
+                const totalLife = parseInt(linkItem.expiresAt) - parseInt(linkItem.timestamp);
+                const remaining = parseInt(linkItem.expiresAt) - Date.now();
+                const percentage = Math.max(0, Math.min(100, (remaining / totalLife) * 100)).toFixed(0);
+                const hoursLeft = Math.max(0, Math.round(remaining / (1000 * 60 * 60)));
+                const hoursText = hoursLeft > 0 ? `${hoursLeft}h remaining` : 'Expired';
+
+                const fallbackImg = "https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=32&h=32&fit=crop";
+                const escapedCategory = linkItem.category.replace(/'/g, "\\'");
+                
+                const cardMarkup = `
+                    <div class="group relative border bg-slate-900/20 hover:bg-slate-900/40 border-slate-300 hover:border-slate-300 p-4 rounded-xl transition-all duration-200 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start gap-3">
+                                <div class="flex items-center space-x-3 truncate">
+                                    <img src="https://www.google.com/s2/favicons?sz=64&domain=${linkItem.url}" 
+                                         onerror="this.onerror=null; this.src='${fallbackImg}';" 
+                                         class="w-6 h-6 rounded-lg object-cover flex-shrink-0 bg-slate-950 border border-slate-800/80 p-1">
+                                    <div class="truncate">
+                                        <a href="${linkItem.url}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-slate-200 hover:text-indigo-400 transition-colors block truncate tracking-tight">${linkItem.title}</a>
+                                        <div class="flex items-center space-x-2 mt-1">
+                                            <button onclick="App.workspace.triggerFocusSession('${escapedCategory}')" class="text-[9px] bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-indigo-400 font-bold px-1.5 py-0.5 rounded cursor-pointer transition-all">
+                                                ${linkItem.category}
+                                            </button>
+                                            <span class="text-[10px] font-medium text-slate-500 tracking-wide font-mono flex items-center gap-1">
+                                                <i class="fa-regular fa-clock text-slate-600"></i>${hoursText}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="w-7 h-7 relative flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                        <path class="text-slate-950" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path class="text-indigo-500 transition-all duration-300" stroke-dasharray="${percentage}, 100" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <span class="absolute text-[8px] font-bold font-mono text-slate-400">${percentage}%</span>
+                                </div>
+                            </div>
+                            ${linkItem.note ? `<p class="mt-3 text-xs text-slate-400 bg-slate-950/40 rounded-xl px-3 py-2 border border-slate-950/60 italic break-words leading-relaxed">${linkItem.note}</p>` : ''}
+                        </div>
+                        <div class="flex items-center justify-between mt-4 pt-3 border-t border-slate-900/60">
+                            <div class="flex items-center space-x-3.5">
+                                <button onclick="App.workspace.copyClipboard(this, '${linkItem.url}')" class="text-slate-400 hover:text-indigo-400 text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5"><i class="fa-regular fa-copy"></i> Copy</button>
+                                <button onclick="App.workspace.shareLink(this, '${linkItem.title}', '${linkItem.url}')" class="text-slate-400 hover:text-indigo-400 text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5"><i class="fa-solid fa-share-nodes"></i> Share</button>
+                                <button onclick="App.workspace.editNote('${linkItem.id}')" class="text-slate-400 hover:text-indigo-400 text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5"><i class="fa-regular fa-pen-to-square"></i> Note</button>
+                            </div>
+                            <button onclick="App.workspace.purgeRecord('${linkItem.id}')" class="text-slate-600 hover:text-rose-400 text-xs transition-colors cursor-pointer p-1"><i class="fa-regular fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+                activeContainer.insertAdjacentHTML('beforeend', cardMarkup);
+            });
+
+            if (deadNodes.length === 0) {
+                archivedContainer.innerHTML = `<p class="col-span-full text-xs text-slate-600 text-center py-8 border border-dashed border-slate-900 rounded-xl font-medium">No expired elements listed inside the local index.</p>`;
+            } else {
+                deadNodes.forEach(expiredItem => {
+                    const row = `
+                        <div class="flex flex-col justify-between bg-slate-900/20 border border-slate-300 hover:border-slate-300 p-3.5 rounded-xl text-xs text-slate-400 transition-all duration-150">
+                            <div class="truncate">
+                                <div class="flex items-center gap-2 mb-1.5">
+                                    <span class="text-[9px] bg-slate-950 px-2 py-0.5 border border-slate-800/80 rounded font-bold uppercase tracking-wider text-slate-300">${expiredItem.category}</span>
+                                </div>
+                                <a href="${expiredItem.url}" target="_blank" rel="noopener noreferrer" class="truncate font-semibold text-slate-300 hover:text-indigo-400 transition-colors block text-sm tracking-tight">${expiredItem.title}</a>
+                            </div>
+                            <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-900/60">
+                                <span class="text-[10px] font-mono text-slate-300"><i class="fa-solid fa-ban mr-1"></i>Expired</span>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="App.workspace.renewLife('${expiredItem.id}')" class="text-[11px] bg-slate-950 hover:bg-indigo-600 border border-slate-800 hover:border-indigo-500 text-indigo-400 hover:text-white px-2.5 py-1 rounded-lg transition-all cursor-pointer font-semibold flex items-center gap-1"><i class="fa-solid fa-rotate-left text-[9px]"></i> Renew</button>
+                                    <button onclick="App.workspace.purgeRecord('${expiredItem.id}')" class="text-slate-300 hover:text-rose-400 p-1 transition-colors cursor-pointer"><i class="fa-regular fa-trash-can"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    archivedContainer.insertAdjacentHTML('beforeend', row);
+                });
+            }
+
+            const renderEndTime = performance.now();
+            const netExecutionSpeedMs = (renderEndTime - renderStartTime).toFixed(1);
+            workspaceController.calculateSystemTelemetryMetrics(netExecutionSpeedMs);
+        },
+
+        calculateSystemTelemetryMetrics: (renderSpeedMs) => {
+            const rawLinksString = localStorage.getItem('linkdrop_links') || '[]';
+            const totalBytes = new Blob([rawLinksString]).size;
+            const sizeInKb = (totalBytes / 1024).toFixed(2);
+            
+            const storageNode = document.getElementById('telemetryStorage');
+            const renderNode = document.getElementById('telemetryRender');
+            const countNode = document.getElementById('telemetryCount');
+            
+            if(storageNode) storageNode.textContent = `${sizeInKb} KB`;
+            if(renderNode) renderNode.textContent = `${renderSpeedMs} ms`;
+            if(countNode) countNode.textContent = `${state.links.length} Mapped`;
+
+            const cryptoStatusNode = document.getElementById('telemetryCrypto');
+            const cryptoIconNode = document.getElementById('telemetryCryptoIcon');
+            
+            if (cryptoStatusNode && cryptoIconNode) {
+                if (state.cryptoKey) {
+                    cryptoStatusNode.className = "text-xs font-mono font-bold text-emerald-400 mt-1 block flex items-center gap-1";
+                    cryptoStatusNode.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span> AES-256 Active`;
+                    cryptoIconNode.className = "fa-solid fa-shield-halved text-emerald-500/50 text-lg";
+                } else {
+                    cryptoStatusNode.className = "text-xs font-mono font-bold text-rose-500 mt-1 block flex items-center gap-1";
+                    cryptoStatusNode.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span> Expelled`;
+                    cryptoIconNode.className = "fa-solid fa-lock-open text-rose-500/40 text-lg";
+                }
+            }
+        }
+    };
+
+    // =========================================================================
+    // PRODUCTIVITY OMNIBAR COMMAND PALETTE CONTROLLER
+    // =========================================================================
+    const omnibarController = {
+        isOpen: false,
+        activeIndex: -1,
+        currentMatches: [],
+
+        init: () => {
+            window.addEventListener('keydown', (e) => {
+                if (!state.user) return; 
+
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    omnibarController.toggle();
+                }
+                
+                if (e.key === 'Escape' && omnibarController.isOpen) {
+                    omnibarController.toggle();
+                }
+
+                if (omnibarController.isOpen) {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        omnibarController.navigateHighlight(1);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        omnibarController.navigateHighlight(-1);
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        omnibarController.executeSelected();
+                    }
+                }
+            });
+
+            const inputEl = document.getElementById('omnibarInput');
+            if(inputEl) {
+                inputEl.addEventListener('input', (e) => {
+                    omnibarController.processQuery(e.target.value);
+                });
+            }
+        },
+
+        toggle: () => {
+            const modal = document.getElementById('omnibarModal');
+            const card = document.getElementById('omnibarCard');
+            const input = document.getElementById('omnibarInput');
+            if(!modal || !card) return;
+
+            omnibarController.isOpen = !omnibarController.isOpen;
+
+            if (omnibarController.isOpen) {
+                modal.classList.remove('hidden');
+                setTimeout(() => card.classList.remove('scale-95'), 10);
+                if(input) {
+                    input.value = '';
+                    input.focus();
+                }
+                omnibarController.processQuery(''); 
+            } else {
+                card.classList.add('scale-95');
+                setTimeout(() => modal.classList.add('hidden'), 150);
+                omnibarController.activeIndex = -1;
+            }
+        },
+
+        processQuery: (queryString) => {
+            const trimmed = queryString.trim().toLowerCase();
+            const resultsTarget = document.getElementById('omnibarResults');
+            if(!resultsTarget) return;
+            resultsTarget.innerHTML = '';
+            omnibarController.activeIndex = -1;
+            omnibarController.currentMatches = [];
+
+            if (trimmed.startsWith('/')) {
+                const commandTree = [
+                    { label: 'Push Link Node', desc: 'Syntax: /add [target_url]', cmd: '/add ', type: 'cmd' },
+                    { label: 'Export Asset Vault', desc: 'Trigger manual backup', cmd: '/export', type: 'cmd' },
+                    { label: 'Terminate Active Session', desc: 'Flush tokens', cmd: '/logout', type: 'cmd' }
+                ];
+                omnibarController.currentMatches = commandTree.filter(c => c.cmd.startsWith(trimmed));
+                omnibarController.renderMatches();
+                return;
+            }
+
+            if (trimmed === '') {
+                const categories = [...new Set(state.links.map(l => l.category))];
+                omnibarController.currentMatches = categories.map(cat => ({
+                    label: `Open Workspace Cluster: ${cat}`,
+                    desc: 'Launches all matching cluster assets.',
+                    action: () => { workspaceController.triggerFocusSession(cat); omnibarController.toggle(); },
+                    type: 'category'
+                }));
+            } else {
+                const searchScope = state.links.filter(link => 
+                    link.title.toLowerCase().includes(trimmed) || 
+                    link.category.toLowerCase().includes(trimmed) || 
+                    link.note.toLowerCase().includes(trimmed) ||
+                    link.url.toLowerCase().includes(trimmed)
+                );
+
+                omnibarController.currentMatches = searchScope.map(item => ({
+                    label: item.title,
+                    desc: `${item.category} • ${item.url}`,
+                    action: () => { window.open(item.url, '_blank', 'noopener,noreferrer'); omnibarController.toggle(); },
+                    type: 'data'
+                }));
+            }
+            omnibarController.renderMatches();
+        },
+
+        renderMatches: () => {
+            const resultsTarget = document.getElementById('omnibarResults');
+            if(!resultsTarget) return;
+            if (omnibarController.currentMatches.length === 0) {
+                resultsTarget.innerHTML = `<div class="text-xs text-slate-500 text-center py-6 font-medium">No matches found.</div>`;
+                return;
+            }
+
+            omnibarController.currentMatches.forEach((match, idx) => {
+                const badgeIcon = match.type === 'cmd' ? 'fa-terminal text-indigo-400' : (match.type === 'category' ? 'fa-tags text-purple-400' : 'fa-link text-slate-400');
+                const row = document.createElement('div');
+                row.className = `p-2.5 rounded-xl cursor-pointer transition-colors flex items-center justify-between text-left group omnibar-row-node hover:bg-slate-950/40`;
+                row.dataset.index = idx;
+                
+                row.innerHTML = `
+                    <div class="flex items-center space-x-3 truncate">
+                        <div class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-xs flex-shrink-0">
+                            <i class="fa-solid ${badgeIcon}"></i>
+                        </div>
+                        <div class="truncate">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-indigo-400 transition-colors truncate tracking-tight">${match.label}</span>
+                            <span class="block text-[10px] text-slate-500 truncate mt-0.5">${match.desc}</span>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-[10px] text-slate-700 opacity-0 group-hover:opacity-100 transition-all transform translate-x-[-4px] group-hover:translate-x-0"></i>
+                `;
+
+                row.addEventListener('click', () => {
+                    omnibarController.activeIndex = idx;
+                    omnibarController.executeSelected();
+                });
+
+                resultsTarget.appendChild(row);
+            });
+        },
+
+        navigateHighlight: (direction) => {
+            const rows = document.querySelectorAll('.omnibar-row-node');
+            if (rows.length === 0) return;
+
+            if (omnibarController.activeIndex >= 0 && omnibarController.activeIndex < rows.length) {
+                rows[omnibarController.activeIndex].classList.remove('bg-slate-950', 'border-l-2', 'border-indigo-500');
+                rows[omnibarController.activeIndex].classList.add('hover:bg-slate-950/40');
+            }
+
+            omnibarController.activeIndex += direction;
+
+            if (omnibarController.activeIndex >= rows.length) omnibarController.activeIndex = 0;
+            if (omnibarController.activeIndex < 0) omnibarController.activeIndex = rows.length - 1;
+
+            const currentActiveRow = rows[omnibarController.activeIndex];
+            currentActiveRow.classList.remove('hover:bg-slate-950/40');
+            currentActiveRow.classList.add('bg-slate-950', 'border-l-2', 'border-indigo-500');
+            currentActiveRow.scrollIntoView({ block: 'nearest' });
+        },
+
+        executeSelected: () => {
+            if (omnibarController.activeIndex === -1 && omnibarController.currentMatches.length > 0) {
+                omnibarController.activeIndex = 0; 
+            }
+
+            const selection = omnibarController.currentMatches[omnibarController.activeIndex];
+            if (!selection) return;
+
+            if (selection.type === 'cmd') {
+                const rawInput = document.getElementById('omnibarInput').value.trim();
+                
+                if (selection.cmd === '/export') {
+                    dbEngine.exportBackup();
+                    omnibarController.toggle();
+                } else if (selection.cmd === '/logout') {
+                    authController.signOut();
+                    omnibarController.toggle();
+                } else if (selection.cmd === '/add ') {
+                    const argUrl = rawInput.substring(5).trim();
+                    if (!argUrl) return alert("Please specify a URL.");
+                    
+                    document.getElementById('urlInput').value = argUrl;
+                    document.getElementById('categoryInput').value = "QuickDrop";
+                    document.getElementById('noteInput').value = "Injected via command menu.";
+                    
+                    workspaceController.handleDropSubmit(null);
+                    omnibarController.toggle();
+                }
+            } else if (selection.action) {
+                selection.action();
+            }
+        }
+    };
+
+    const runEngineSetup = () => {
+        // Use an asynchronous listener strategy to handle async/await during startup
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Bind input submission intercept forms securely
+            const authForm = document.getElementById('loginForm') || document.querySelector('form');
+            const linkForm = document.getElementById('linkForm');
+
+            if(authForm) authForm.addEventListener('submit', authController.handleSubmit);
+            if(linkForm) linkForm.addEventListener('submit', workspaceController.handleDropSubmit);
+
+            // Execute the session checker setup safely
+            await authController.initSession();
+            omnibarController.init(); 
+
+            // Initialize structural PWA service worker tracking setups
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+
+            setInterval(async () => {
+                if (state.user) await workspaceController.refreshSync();
+            }, CONFIG.POLL_INTERVAL);
+        });
+    };
+
+    runEngineSetup();
+
+    return {
+        auth: authController,
+        workspace: workspaceController,
+        db: dbEngine,
+        omnibar: omnibarController
+    };
+})();
+</script>
+</body>
+</html>
